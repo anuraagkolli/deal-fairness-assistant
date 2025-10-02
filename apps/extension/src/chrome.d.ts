@@ -4,3 +4,4 @@ declare namespace chrome {
     function getURL(path: string): string;
   }
 }
+
