@@ -1,0 +1,133 @@
+# .github/workflows/ci.yml
+name: CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: dealfair_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+      
+      redis:
+        image: redis:7-alpine
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 6379:6379
+
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+    
+    - name: Install dependencies
+      run: |
+        cd apps/api
+        pip install -r requirements.txt
+        pip install pytest pytest-asyncio httpx
+    
+    - name: Install Playwright browsers
+      run: |
+        playwright install chromium
+    
+    - name: Run tests
+      run: |
+        cd apps/api
+        pytest tests/ -v
+      env:
+        POSTGRES_HOST: localhost
+        POSTGRES_PORT: 5432
+        POSTGRES_USER: postgres
+        POSTGRES_PASSWORD: postgres
+        POSTGRES_DB: dealfair_test
+        REDIS_HOST: localhost
+        REDIS_PORT: 6379
+        API_KEY: test-key
+        API_DEBUG: true
+
+  lint:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+    
+    - name: Install linting tools
+      run: |
+        pip install flake8 black isort mypy
+    
+    - name: Run black
+      run: |
+        cd apps/api
+        black --check app/ tests/
+    
+    - name: Run isort
+      run: |
+        cd apps/api
+        isort --check-only app/ tests/
+    
+    - name: Run flake8
+      run: |
+        cd apps/api
+        flake8 app/ tests/
+    
+    - name: Run mypy
+      run: |
+        cd apps/api
+        mypy app/ --ignore-missing-imports
+
+  extension-build:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+        cache-dependency-path: apps/extension/package-lock.json
+    
+    - name: Install dependencies
+      run: |
+        cd apps/extension
+        npm ci
+    
+    - name: Build extension
+      run: |
+        cd apps/extension
+        npm run build
+    
+    - name: Type check
+      run: |
+        cd apps/extension
+        npm run type-check

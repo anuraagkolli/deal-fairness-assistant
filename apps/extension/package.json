@@ -1,0 +1,17 @@
+{
+  "name": "deal-fairness-extension",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0",
+    "vite": "^5.4.0",
+    "@types/chrome": "^0.0.269",
+    "esbuild": "^0.21.5"
+  }
+}
