@@ -6,6 +6,7 @@ apps/extension/dist/
 __pycache__/
 *.pyc
 .venv/
+venv/
 
 # Env
 .env
